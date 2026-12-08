@@ -90,6 +90,7 @@ input[type=search]{min-width:220px;flex:1}
 // ---- Edit these two lines if you want different resumes per track (Google Doc IDs). ----
 const DOC_SDM = '1K0T5tBYfHgHZvYz7erq-FDUaOT6ZiZ05pLp_GzirsbY';      // Senior Service Delivery Manager resume
 const DOC_COLLECTIVE = '1H0XA96KqyFQBivIFa8jKt5By8ztzDZOEFwwrMcX_Ge4'; // Collective Service Operations resume
+const TAILORED_FOLDER = '1qzcQNdHJOSbguwZQv22YMNq-0MwTS3WY'; // Drive folder: Job Search December 2026
 const RESUME_BY_TRACK = { 'Service Delivery': DOC_SDM, 'AI Project': DOC_SDM, 'Project Management': DOC_SDM };
 
 const $ = id => document.getElementById(id);
@@ -152,6 +153,7 @@ function render(){
   list.sort((a,b)=> so==='new'?String(b.found).localeCompare(String(a.found)) : so==='pay'?((b.pay?1:0)-(a.pay?1:0))||b.fit-a.fit : b.fit-a.fit);
   $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${jobs.length?'Nothing matches these filters.':'No postings yet. The first scheduled run will fill this in.'}</div>`;
   $('list').querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>openApply(b.dataset.apply));
+  $('list').querySelectorAll('[data-tailor]').forEach(b=>b.onclick=()=>tailorResume(b.dataset.tailor));
   $('list').querySelectorAll('select[data-url]').forEach(s=>s.onchange=()=>setStatus(s.dataset.url,s.value));
   $('runs').innerHTML=(S.runs||[]).slice(0,3).map(r=>`Run ${esc(r.time)} · reviewed ${esc(r.reviewed)}, added ${esc(r.added)}, closed ${esc(r.closed)}`).join('<br>');
 }
@@ -165,7 +167,7 @@ function card(j){
     <div class="co">${esc(j.company)}</div>
     <div class="meta">${j.status==='New'?'<span class="tag new">New</span>':''}<span class="tag">${esc(cat(j))}</span>${j.location?`<span class="tag">${esc(j.location)}</span>`:''}${j.pay?`<span class="tag pay">${esc(j.pay)}</span>`:''}<span class="tag">Found ${esc(j.found)}</span>${j.source?`<span class="tag">${esc(j.source)}</span>`:''}</div>
     ${j.why?`<div class="why">${esc(j.why)}</div>`:''}${j.gaps?`<div class="gaps">Watch: ${esc(j.gaps)}</div>`:''}</div>
-   <div class="acts">${u?`<button class="btn pri" data-apply="${esc(j.url)}">Apply</button>`:''}
+   <div class="acts">${u?`<button class="btn" data-tailor="${esc(j.url)}">Tailor resume</button><button class="btn pri" data-apply="${esc(j.url)}">Apply</button>`:''}
     <select data-url="${esc(j.url)}">${ALL_STATUSES.map(s=>`<option ${s===j.status?'selected':''}>${s}</option>`).join('')}</select></div></div>`;
 }
 
@@ -175,6 +177,40 @@ function openApply(url){
   $('amTitle').textContent=j.title; $('amCo').textContent=j.company+' · '+j.location;
   $('amResume').href=r.url; $('amResumeNote').textContent=r.note+' (sign in to Google first)';
   $('amOpen').href=safe(j.url); $('applyModal').classList.add('on');
+}
+// Opens a new Claude chat with the request filled in, and copies it as a backup.
+function tailorPrompt(j){
+  const id = /collective/i.test(j.company) ? DOC_COLLECTIVE : (RESUME_BY_TRACK[j.track] || DOC_SDM);
+  return [
+    'Tailor my resume for this role and save it to Google Drive.',
+    '',
+    'Role: '+j.title,
+    'Company: '+j.company,
+    'Location: '+(j.location||'not listed'),
+    'Posted pay: '+(j.pay||'not listed'),
+    'Posting: '+safe(j.url),
+    j.why ? 'Why it fits: '+j.why : '',
+    j.gaps ? 'Gaps to watch: '+j.gaps : '',
+    '',
+    'Start from my base resume in Google Drive: https://docs.google.com/document/d/'+id+'/edit',
+    'Also use my brag book (James_Layman_Brag_Book) from Drive for accomplishments.',
+    '',
+    'Rules:',
+    '- Read the full posting first. If you cannot open it, ask me to paste it.',
+    '- Use only experience, numbers and certifications found in my documents. Do not invent anything. My PMP is in progress, not earned.',
+    '- Reorder and reword to match what the posting asks for. Keep it to 2 pages.',
+    '- Do not change the base resume; make a new copy.',
+    '- Save the new copy as a Google Doc in my Drive folder "Job Search December 2026": https://drive.google.com/drive/folders/'+TAILORED_FOLDER,
+    '- Name it James_Layman_Resume_<Company>_<Role> and give me the link. If you cannot save to Drive, say so and give me the file instead.',
+    '- Afterwards, list the requirements I do not clearly meet.'
+  ].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n');
+}
+function tailorResume(url){
+  const j=S.jobs.find(x=>x.url===url); if(!j) return;
+  const p=tailorPrompt(j);
+  if(navigator.clipboard) navigator.clipboard.writeText(p).catch(()=>{});
+  window.open('https://claude.ai/new?q='+encodeURIComponent(p),'_blank','noopener');
+  toast('Opening Claude. If the box is empty, paste.');
 }
 async function setStatus(url,status){
   const j=S.jobs.find(x=>x.url===url); const prev=j.status; j.status=status; render();
