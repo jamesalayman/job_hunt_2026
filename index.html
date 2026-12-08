@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Search</title>
+<style>
+:root{--bg:#0b0f1a;--panel:#131a2b;--panel2:#1a2338;--line:#26324d;--ink:#e8edf7;--mute:#8d9ab5;--acc:#6ea8ff;--acc2:#4f7cff;--good:#3ddc97;--warn:#ffcf5c;--bad:#ff6b7a}
+*{box-sizing:border-box}html{color-scheme:dark}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#16254a 0,transparent 60%),var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Calibri,sans-serif}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}h1 span{color:var(--acc)}
+.sub{color:var(--mute);font-size:13px}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;font-size:14px;transition:.15s}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(135deg,var(--acc2),#7a5cff);border:0;font-weight:600}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:30px;letter-spacing:-.02em}.kpi small{color:var(--mute)}
+.kpi.hot b{color:var(--good)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,transparent);padding:10px 0}
+.chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--mute);cursor:pointer;font-size:13px}
+.chip.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+input[type=search],select{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}
+input[type=search]{min-width:220px;flex:1}
+.grid{display:grid;gap:12px}
+.card{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;transition:.15s}
+.card:hover{border-color:#3a4c75;transform:translateY(-1px)}
+.card.done{opacity:.55}
+.ring{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:conic-gradient(var(--c) calc(var(--p)*1%),#222c45 0)}
+.ring i{font-style:normal;width:44px;height:44px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+.t{font-weight:600;font-size:16px}.co{color:var(--mute);font-size:14px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
+.tag.pay{color:var(--good)}.tag.new{color:var(--acc);border-color:#2e4a86}
+.why{color:#b9c4dc;font-size:13.5px;margin-top:8px}.gaps{color:var(--mute);font-size:13px;margin-top:4px}
+.acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:132px}
+.acts select{padding:6px 8px;font-size:13px}
+.empty{color:var(--mute);text-align:center;padding:60px 20px;border:1px dashed var(--line);border-radius:16px}
+.modal{position:fixed;inset:0;background:#0009;backdrop-filter:blur(4px);display:none;place-items:center;z-index:20;padding:16px}
+.modal.on{display:grid}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(520px,100%)}
+.sheet h3{margin:0 0 4px}.step{display:flex;gap:12px;align-items:center;padding:12px;background:var(--panel2);border-radius:12px;margin-top:10px}
+.step b{width:26px;height:26px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;flex:none;font-size:13px}
+.step div{flex:1}.step small{color:var(--mute);display:block}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+.runs{color:var(--mute);font-size:12.5px;margin-top:26px}
+@media(max-width:700px){.card{grid-template-columns:52px 1fr}.acts{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Job <span>Search</span></h1><div class="sub" id="upd">Loading…</div></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="refresh">Refresh</button><a class="btn" id="sheet" target="_blank" rel="noopener">Open Sheet</a><button class="btn" id="settings">Connection</button></div>
+  </header>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+    <span id="trackChips"></span>
+    <input type="search" id="q" placeholder="Search company or title">
+    <select id="status"><option value="open">Open (not Pass/Closed/Rejected)</option><option value="">All statuses</option></select>
+    <select id="sort"><option value="fit">Best fit</option><option value="new">Newest</option><option value="pay">Has pay listed</option></select>
+  </div>
+  <div class="grid" id="list"></div>
+  <div class="runs" id="runs"></div>
+</div>
+
+<div class="modal" id="applyModal"><div class="sheet">
+  <h3 id="amTitle">Apply</h3><div class="sub" id="amCo"></div>
+  <div class="step"><b>1</b><div>Resume<small id="amResumeNote"></small></div><a class="btn sm" id="amResume" target="_blank" rel="noopener">Download PDF</a></div>
+  <div class="step"><b>2</b><div>Application<small>Opens the real posting in a new tab</small></div><a class="btn pri sm" id="amOpen" target="_blank" rel="noopener">Open posting</a></div>
+  <div class="step"><b>3</b><div>Done?<small>Marks it Applied and stamps today's date in Notes</small></div><button class="btn sm" id="amDone">I applied</button></div>
+  <div style="text-align:right;margin-top:14px"><button class="btn sm" id="amClose">Close</button></div>
+</div></div>
+
+<div class="modal" id="connModal"><div class="sheet">
+  <h3>Connection</h3><div class="sub">Stored only in this browser. Nothing secret lives in the page code.</div>
+  <p><input type="search" id="cUrl" placeholder="Apps Script Web app URL" style="width:100%"></p>
+  <p><input type="search" id="cTok" placeholder="API token" style="width:100%"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sm" id="cDemo">Try demo data</button><button class="btn pri sm" id="cSave">Save</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- Edit these two lines if you want different resumes per track (Google Doc IDs). ----
+const DOC_SDM = '1K0T5tBYfHgHZvYz7erq-FDUaOT6ZiZ05pLp_GzirsbY';      // Senior Service Delivery Manager resume
+const DOC_COLLECTIVE = '1H0XA96KqyFQBivIFa8jKt5By8ztzDZOEFwwrMcX_Ge4'; // Collective Service Operations resume
+const RESUME_BY_TRACK = { 'Service Delivery': DOC_SDM, 'AI Project': DOC_SDM, 'Project Management': DOC_SDM };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
+const OPEN_STATUSES = ['New','Interested','Applied','Interview','Offer'];
+const ALL_STATUSES = ['New','Interested','Applied','Interview','Offer','Rejected','Pass','Closed'];
+let S = { jobs: [], runs: [], strong: 8, track: '', demo: false, sheetUrl: '#' };
+let current = null;
+
+const cfg = () => ({ url: localStorage.getItem('js_url') || '', token: localStorage.getItem('js_tok') || '' });
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+
+async function api(params){
+  const {url,token}=cfg();
+  const u=new URL(url); Object.entries({token,...params}).forEach(([k,v])=>u.searchParams.set(k,v));
+  const r=await fetch(u); const j=await r.json();
+  if(!j.ok) throw new Error(j.error||'request failed'); return j;
+}
+
+async function load(){
+  if(S.demo){ S={...S,...demoData()}; render(); return; }
+  const {url,token}=cfg();
+  if(!url||!token){ $('upd').textContent='Not connected'; $('connModal').classList.add('on'); render(); return; }
+  $('upd').textContent='Refreshing…';
+  try{ const d=await api({action:'data'}); S={...S,...d}; render(); }
+  catch(e){ $('upd').textContent='Could not load: '+e.message; }
+}
+
+function resumeFor(j){
+  const id = /collective/i.test(j.company) ? DOC_COLLECTIVE : (RESUME_BY_TRACK[j.track] || DOC_SDM);
+  return {url:`https://docs.google.com/document/d/${id}/export?format=pdf`, note: /collective/i.test(j.company)?'Collective-targeted version':'Senior Service Delivery Manager version'};
+}
+
+function render(){
+  const jobs=S.jobs; $('sheet').href=S.sheetUrl||'#';
+  $('upd').textContent=(S.demo?'Demo data · ':'')+'Updated '+(S.updated?new Date(S.updated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'');
+  const open=jobs.filter(j=>OPEN_STATUSES.includes(j.status));
+  const week=Date.now()-7*864e5;
+  const kp=[['Open postings',open.length],['New to review',jobs.filter(j=>j.status==='New').length],['Strong matches',open.filter(j=>j.fit>=S.strong).length,'hot'],
+            ['Applied',jobs.filter(j=>j.status==='Applied').length],['Interviews',jobs.filter(j=>['Interview','Offer'].includes(j.status)).length],
+            ['Found this week',jobs.filter(j=>new Date(j.found).getTime()>=week).length]];
+  $('kpis').innerHTML=kp.map(k=>`<div class="kpi ${k[2]||''}"><b>${k[1]}</b><small>${k[0]}</small></div>`).join('');
+  const tracks=['', ...new Set(jobs.map(j=>j.track).filter(Boolean))];
+  $('trackChips').innerHTML=tracks.map(t=>`<span class="chip ${S.track===t?'on':''}" data-t="${esc(t)}">${t||'All tracks'}</span>`).join(' ');
+  $('trackChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.track=c.dataset.t;render()});
+  const q=$('q').value.toLowerCase(), st=$('status').value, so=$('sort').value;
+  let list=jobs.filter(j=>(!S.track||j.track===S.track)&&(!q||(j.company+' '+j.title).toLowerCase().includes(q))&&(st==='open'?OPEN_STATUSES.includes(j.status):true));
+  list.sort((a,b)=> so==='new'?String(b.found).localeCompare(String(a.found)) : so==='pay'?((b.pay?1:0)-(a.pay?1:0))||b.fit-a.fit : b.fit-a.fit);
+  $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${jobs.length?'Nothing matches these filters.':'No postings yet. The first scheduled run will fill this in.'}</div>`;
+  $('list').querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>openApply(b.dataset.apply));
+  $('list').querySelectorAll('select[data-url]').forEach(s=>s.onchange=()=>setStatus(s.dataset.url,s.value));
+  $('runs').innerHTML=(S.runs||[]).slice(0,3).map(r=>`Run ${esc(r.time)} · reviewed ${esc(r.reviewed)}, added ${esc(r.added)}, closed ${esc(r.closed)}`).join('<br>');
+}
+
+function card(j){
+  const c=j.fit>=S.strong?'var(--good)':j.fit>=6?'var(--warn)':'var(--bad)';
+  const u=safe(j.url);
+  return `<div class="card ${['Applied','Interview','Offer'].includes(j.status)?'done':''}">
+   <div class="ring" style="--p:${j.fit*10};--c:${c}"><i>${j.fit}</i></div>
+   <div><div class="t">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(j.title)}</a>`:esc(j.title)}</div>
+    <div class="co">${esc(j.company)}</div>
+    <div class="meta">${j.status==='New'?'<span class="tag new">New</span>':''}<span class="tag">${esc(j.track)}</span>${j.location?`<span class="tag">${esc(j.location)}</span>`:''}${j.pay?`<span class="tag pay">${esc(j.pay)}</span>`:''}<span class="tag">Found ${esc(j.found)}</span>${j.source?`<span class="tag">${esc(j.source)}</span>`:''}</div>
+    ${j.why?`<div class="why">${esc(j.why)}</div>`:''}${j.gaps?`<div class="gaps">Watch: ${esc(j.gaps)}</div>`:''}</div>
+   <div class="acts">${u?`<button class="btn pri" data-apply="${esc(j.url)}">Apply</button>`:''}
+    <select data-url="${esc(j.url)}">${ALL_STATUSES.map(s=>`<option ${s===j.status?'selected':''}>${s}</option>`).join('')}</select></div></div>`;
+}
+
+function openApply(url){
+  const j=S.jobs.find(x=>x.url===url); if(!j) return; current=j;
+  const r=resumeFor(j);
+  $('amTitle').textContent=j.title; $('amCo').textContent=j.company+' · '+j.location;
+  $('amResume').href=r.url; $('amResumeNote').textContent=r.note+' (sign in to Google first)';
+  $('amOpen').href=safe(j.url); $('applyModal').classList.add('on');
+}
+async function setStatus(url,status){
+  const j=S.jobs.find(x=>x.url===url); const prev=j.status; j.status=status; render();
+  if(S.demo){toast('Demo: not saved');return}
+  try{ await api({action:'status',url,status}); toast('Saved: '+status); }
+  catch(e){ j.status=prev; render(); toast('Could not save: '+e.message); }
+}
+
+$('amClose').onclick=()=>$('applyModal').classList.remove('on');
+$('amDone').onclick=async()=>{ $('applyModal').classList.remove('on'); await setStatus(current.url,'Applied'); };
+$('refresh').onclick=load; $('settings').onclick=()=>{const c=cfg();$('cUrl').value=c.url;$('cTok').value=c.token;$('connModal').classList.add('on')};
+$('cSave').onclick=()=>{localStorage.setItem('js_url',$('cUrl').value.trim());localStorage.setItem('js_tok',$('cTok').value.trim());S.demo=false;$('connModal').classList.remove('on');load()};
+$('cDemo').onclick=()=>{S.demo=true;$('connModal').classList.remove('on');load()};
+['q','status','sort'].forEach(id=>$(id).addEventListener('input',render));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='connModal')m.classList.remove('on')}));
+
+function demoData(){const d=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);return{strong:8,sheetUrl:'#',updated:new Date().toISOString(),runs:[{time:'demo',reviewed:24,added:3,closed:1}],jobs:[
+{found:d(0),track:'Service Delivery',company:'Example Co',title:'Senior Service Delivery Manager',location:'Remote (US)',pay:'$150k-$185k',fit:9,why:'Leads large delivery teams with AI-assisted workflows, same scope as your Intuit role one level up.',gaps:'PMP preferred; yours is in progress.',source:'Greenhouse',url:'https://example.com/1',status:'New'},
+{found:d(1),track:'AI Project',company:'Sample AI',title:'AI Program Manager',location:'Remote (US)',pay:'',fit:7,why:'Agent rollout experience maps to their automation program.',gaps:'Less ML tooling depth.',source:'LinkedIn',url:'https://example.com/2',status:'Interested'},
+{found:d(3),track:'Project Management',company:'Demo Corp',title:'Senior Program Manager',location:'Charleston, SC (hybrid)',pay:'$130k-$150k',fit:6,why:'Program governance and risk management overlap.',gaps:'Industry change.',source:'Indeed',url:'https://example.com/3',status:'Applied'}]}}
+if(new URLSearchParams(location.search).has('demo')) S.demo=true;
+load();
+</script>
+</body>
+</html>
