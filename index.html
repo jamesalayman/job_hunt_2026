@@ -97,6 +97,15 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
 const OPEN_STATUSES = ['New','Interested','Applied','Interview','Offer'];
 const ALL_STATUSES = ['New','Interested','Applied','Interview','Offer','Rejected','Pass','Closed'];
+// Job groups shown as tabs. Company wins first (Intuit, Collective), then role.
+const CATS = ['Intuit Jobs','Collective Jobs','Senior Service Delivery Jobs','Project Manager Jobs'];
+function cat(j){
+  const co=String(j.company||''), role=String(j.track||'')+' '+String(j.title||'');
+  if(/intuit/i.test(co)) return CATS[0];
+  if(/collective/i.test(co)) return CATS[1];
+  if(/service delivery/i.test(role)) return CATS[2];
+  return CATS[3];
+}
 let S = { jobs: [], runs: [], strong: 8, track: '', demo: false, sheetUrl: '#' };
 let current = null;
 
@@ -133,11 +142,13 @@ function render(){
             ['Applied',jobs.filter(j=>j.status==='Applied').length],['Interviews',jobs.filter(j=>['Interview','Offer'].includes(j.status)).length],
             ['Found this week',jobs.filter(j=>new Date(j.found).getTime()>=week).length]];
   $('kpis').innerHTML=kp.map(k=>`<div class="kpi ${k[2]||''}"><b>${k[1]}</b><small>${k[0]}</small></div>`).join('');
-  const tracks=['', ...new Set(jobs.map(j=>j.track).filter(Boolean))];
-  $('trackChips').innerHTML=tracks.map(t=>`<span class="chip ${S.track===t?'on':''}" data-t="${esc(t)}">${t||'All tracks'}</span>`).join(' ');
-  $('trackChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.track=c.dataset.t;render()});
   const q=$('q').value.toLowerCase(), st=$('status').value, so=$('sort').value;
-  let list=jobs.filter(j=>(!S.track||j.track===S.track)&&(!q||(j.company+' '+j.title).toLowerCase().includes(q))&&(st==='open'?OPEN_STATUSES.includes(j.status):true));
+  const inStatus=j=>st==='open'?OPEN_STATUSES.includes(j.status):true;
+  const tabs=['', ...CATS];
+  $('trackChips').innerHTML=tabs.map(t=>{const n=jobs.filter(j=>inStatus(j)&&(!t||cat(j)===t)).length;
+    return `<span class="chip ${S.track===t?'on':''}" data-t="${esc(t)}">${t||'All jobs'} <b>${n}</b></span>`}).join(' ');
+  $('trackChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.track=c.dataset.t;render()});
+  let list=jobs.filter(j=>(!S.track||cat(j)===S.track)&&(!q||(j.company+' '+j.title).toLowerCase().includes(q))&&(st==='open'?OPEN_STATUSES.includes(j.status):true));
   list.sort((a,b)=> so==='new'?String(b.found).localeCompare(String(a.found)) : so==='pay'?((b.pay?1:0)-(a.pay?1:0))||b.fit-a.fit : b.fit-a.fit);
   $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${jobs.length?'Nothing matches these filters.':'No postings yet. The first scheduled run will fill this in.'}</div>`;
   $('list').querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>openApply(b.dataset.apply));
@@ -152,7 +163,7 @@ function card(j){
    <div class="ring" style="--p:${j.fit*10};--c:${c}"><i>${j.fit}</i></div>
    <div><div class="t">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(j.title)}</a>`:esc(j.title)}</div>
     <div class="co">${esc(j.company)}</div>
-    <div class="meta">${j.status==='New'?'<span class="tag new">New</span>':''}<span class="tag">${esc(j.track)}</span>${j.location?`<span class="tag">${esc(j.location)}</span>`:''}${j.pay?`<span class="tag pay">${esc(j.pay)}</span>`:''}<span class="tag">Found ${esc(j.found)}</span>${j.source?`<span class="tag">${esc(j.source)}</span>`:''}</div>
+    <div class="meta">${j.status==='New'?'<span class="tag new">New</span>':''}<span class="tag">${esc(cat(j))}</span>${j.location?`<span class="tag">${esc(j.location)}</span>`:''}${j.pay?`<span class="tag pay">${esc(j.pay)}</span>`:''}<span class="tag">Found ${esc(j.found)}</span>${j.source?`<span class="tag">${esc(j.source)}</span>`:''}</div>
     ${j.why?`<div class="why">${esc(j.why)}</div>`:''}${j.gaps?`<div class="gaps">Watch: ${esc(j.gaps)}</div>`:''}</div>
    <div class="acts">${u?`<button class="btn pri" data-apply="${esc(j.url)}">Apply</button>`:''}
     <select data-url="${esc(j.url)}">${ALL_STATUSES.map(s=>`<option ${s===j.status?'selected':''}>${s}</option>`).join('')}</select></div></div>`;
@@ -183,6 +194,8 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 function demoData(){const d=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);return{strong:8,sheetUrl:'#',updated:new Date().toISOString(),runs:[{time:'demo',reviewed:24,added:3,closed:1}],jobs:[
 {found:d(0),track:'Service Delivery',company:'Example Co',title:'Senior Service Delivery Manager',location:'Remote (US)',pay:'$150k-$185k',fit:9,why:'Leads large delivery teams with AI-assisted workflows, same scope as your Intuit role one level up.',gaps:'PMP preferred; yours is in progress.',source:'Greenhouse',url:'https://example.com/1',status:'New'},
 {found:d(1),track:'AI Project',company:'Sample AI',title:'AI Program Manager',location:'Remote (US)',pay:'',fit:7,why:'Agent rollout experience maps to their automation program.',gaps:'Less ML tooling depth.',source:'LinkedIn',url:'https://example.com/2',status:'Interested'},
+{found:d(0),track:'Service Delivery',company:'Intuit',title:'Senior Service Delivery Manager',location:'Remote (US)',pay:'',fit:9,why:'Same org, one level up.',gaps:'',source:'Intuit Careers',url:'https://example.com/4',status:'Interested'},
+{found:d(2),track:'Service Delivery',company:'Collective',title:'Service Operations Manager',location:'Remote (US)',pay:'$120k-$140k',fit:8,why:'Bookkeeping service delivery at scale.',gaps:'Smaller team.',source:'Greenhouse',url:'https://example.com/5',status:'New'},
 {found:d(3),track:'Project Management',company:'Demo Corp',title:'Senior Program Manager',location:'Charleston, SC (hybrid)',pay:'$130k-$150k',fit:6,why:'Program governance and risk management overlap.',gaps:'Industry change.',source:'Indeed',url:'https://example.com/3',status:'Applied'}]}}
 if(new URLSearchParams(location.search).has('demo')) S.demo=true;
 load();
