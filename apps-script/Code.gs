@@ -8,7 +8,7 @@
  * Every request needs the token, so the public URL returns nothing without it.
  */
 const SHEET_ID = '1MbeSoYCNqw82NwU-B0mJ1b2mvpBhfMv0TnyYQnjO7hE';
-const STATUSES = ['New', 'Interested', 'Applied', 'Interview', 'Offer', 'Rejected', 'Pass', 'Closed'];
+const STATUSES = ['New', 'Interested', 'Not Interested', 'Applied', 'Interview', 'Offer', 'Rejected', 'Pass', 'Closed'];
 
 function setupToken() {
   const props = PropertiesService.getScriptProperties();

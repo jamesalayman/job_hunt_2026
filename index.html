@@ -63,7 +63,7 @@ input[type=search]{min-width:220px;flex:1}
   <div class="bar">
     <span id="trackChips"></span>
     <input type="search" id="q" placeholder="Search company or title">
-    <select id="status"><option value="open">Open (not Pass/Closed/Rejected)</option><option value="">All statuses</option></select>
+    <select id="status"><option value="open">Open (hides Not Interested, Pass, Closed, Rejected)</option><option value="">All statuses</option></select>
     <select id="sort"><option value="fit">Best fit</option><option value="new">Newest</option><option value="pay">Has pay listed</option></select>
   </div>
   <div class="grid" id="list"></div>
@@ -96,7 +96,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
 const OPEN_STATUSES = ['New','Interested','Applied','Interview','Offer'];
-const ALL_STATUSES = ['New','Interested','Applied','Interview','Offer','Rejected','Pass','Closed'];
+const ALL_STATUSES = ['New','Interested','Not Interested','Applied','Interview','Offer','Rejected','Pass','Closed'];
 // Job groups shown as tabs. Company wins first (Intuit, Collective), then role.
 const CATS = ['Intuit Jobs','Collective Jobs','Senior Service Delivery Jobs','Project Manager Jobs'];
 function cat(j){
